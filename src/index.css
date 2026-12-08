@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@retrojb/ui/theme.css";
+/*
+ * Unlayered, as the library documents. Its utilities therefore beat this app's
+ * layered ones whenever both set the same property on one element, so app
+ * layout classes are written to add to the library's, never to override them
+ * (e.g. `flex max-md:flex-col`, not `flex-col md:flex-row`).
+ */
+@import "@retrojb/ui/styles.css";
+@import "leaflet/dist/leaflet.css";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+/* Ocean colour of the base map, so panning past the tiles doesn't flash grey. */
+.leaflet-container {
+  background: #2c8fb0;
+}
+
+/* Leaflet popups in the library's palette. */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-surface-raised);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--color-foreground-muted);
+}
