@@ -21,8 +21,10 @@ export interface ILocation {
   readonly type?: string;
   readonly description?: string;
   readonly area?: string;
-  /** True for markers the user added. */
+  /** True for markers a player added. */
   readonly custom?: boolean;
+  /** For a friend's marker, the friend's name. Absent for yours. */
+  readonly owner?: string;
 }
 
 export const GROUPS: readonly string[] = categoriesJson.groups;

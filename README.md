@@ -16,6 +16,31 @@ npm run dev
 
 Found locations, your own markers and the category filters are saved in `localStorage` under `gta6-tracker:v1` (`src/store/tracker.ts`). That is per browser: clearing site data deletes it. **Export JSON** in the side panel downloads a backup (`gta6-tracker-YYYY-MM-DD.json`): the stored state plus an `exportedAt` time.
 
+## Friends (shared and compare progress)
+
+The **Friends** section of the side panel puts you in a group with up to 11 friends. **Start a group** gives you a 12-character code and an invite link (`/?join=CODE`); friends open the link, enter a name and join. Each member's found locations and custom markers are uploaded about 1.5 s after a change, and everyone's progress is downloaded every 30 s while the tab is visible, when you return to the tab, and on **Sync now**.
+
+**Show on the map** has three views:
+
+- **Mine**: only your finds count, as before.
+- **Group**: a location counts as found once anyone ticked under Members has found it, and their custom markers show (read-only).
+- **Compare**: markers are coloured by who found them (grey: you and a friend, blue: only you, amber: only friends, faded category colour: nobody). Each of the four is a layer you can hide; untick friends to compare with just one.
+
+Your own progress still lives in `localStorage` and is the source of truth; the server holds a copy per member. Anyone with the code can join, so treat it like a password. Leaving deletes your copy from the server, and the last member out deletes the group.
+
+### Backend
+
+`worker/` is a Cloudflare Worker with one SQLite-backed Durable Object per group (`GroupRoom`), configured in `cloudflare.config.ts`. The API contract and input validation are in `shared/group.ts`, used by both the Worker and the app. Each member gets a random bearer token on joining; the server stores only its SHA-256. Uploads are capped at 20,000 found entries, 1,000 custom markers and 1.5 MB. Rate limits: 10 creates/joins per minute per IP, 120 sync requests per minute per group (both per Cloudflare location).
+
+```sh
+npm run dev       # app and Worker together (Cloudflare Vite plugin, local Durable Objects)
+npm test          # Worker tests in workerd (@cloudflare/vitest-plugin)
+npx cf auth login # once
+npm run deploy    # build, then cf deploy to <name>.<subdomain>.workers.dev
+```
+
+The rate-limit `namespace` ids (`6001`, `6002`) must be unique in your Cloudflare account; change them in `cloudflare.config.ts` if they clash. The build output goes to `.cloudflare/output` (gitignored) and includes `public/tiles`, so run `npm run tiles` before deploying.
+
 `npm run tiles` downloads 16 images from the GTADB static map API, stitches them, and cuts a zoom 0–5 tile pyramid into `public/tiles` (gitignored). The GTADB tile server blocks hotlinking, so tiles are served locally.
 
 ## Map coordinates

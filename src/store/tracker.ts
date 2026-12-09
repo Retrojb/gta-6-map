@@ -107,6 +107,10 @@ const subscribe = (listener: () => void) => {
 
 export const useTracker = (): ITrackerState => useSyncExternalStore(subscribe, () => state);
 
+/** For non-React code (group sync) that needs to follow changes. */
+export const getTrackerState = (): ITrackerState => state;
+export const subscribeTracker = subscribe;
+
 /**
  * Downloads the saved state as a JSON file.
  *

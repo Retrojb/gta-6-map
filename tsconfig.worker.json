@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    // Runtime and Env types come from .cloudflare/types (`npm run cf-typegen`).
+    "types": ["@cloudflare/vitest-plugin/types"]
+  },
+  "include": ["worker", "shared", "test", "cloudflare.config.ts", ".cloudflare/types"]
+}

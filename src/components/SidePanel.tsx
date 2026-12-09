@@ -3,6 +3,14 @@ import { useMemo } from "react";
 import { CATEGORIES, GROUPS } from "../data";
 import { useKindCounts } from "../data/useLocations";
 import { tracker, useTracker } from "../store/tracker";
+import { useFoundView } from "../store/view";
+import { FriendsPanel } from "./FriendsPanel";
+
+const PROGRESS_LABEL = {
+  mine: "Found in shown categories",
+  group: "Found by the group in shown categories",
+  compare: "Found by you in shown categories",
+} as const;
 
 interface ISidePanelProps {
   readonly adding: boolean;
@@ -12,6 +20,7 @@ interface ISidePanelProps {
 export const SidePanel = ({ adding, onToggleAdding }: ISidePanelProps) => {
   const { visibleKinds, hideFound, custom, found } = useTracker();
   const counts = useKindCounts();
+  const { mode } = useFoundView();
 
   const progress = useMemo(() => {
     let total = 0;
@@ -38,15 +47,19 @@ export const SidePanel = ({ adding, onToggleAdding }: ISidePanelProps) => {
       <section className="flex flex-col gap-3">
         <SectionHeading size="heading-sm">Progress</SectionHeading>
         <ProgressBar
-          label="Found in shown categories"
+          label={PROGRESS_LABEL[mode]}
           value={progress.found}
           max={Math.max(progress.total, 1)}
           valueText={`${progress.found} of ${progress.total}`}
           formatValue={() => `${progress.found} / ${progress.total}`}
           showValue
         />
-        <Toggle label="Hide found" checked={hideFound} onCheckedChange={(v) => tracker.setHideFound(v)} />
+        {mode !== "compare" && (
+          <Toggle label="Hide found" checked={hideFound} onCheckedChange={(v) => tracker.setHideFound(v)} />
+        )}
       </section>
+
+      <FriendsPanel />
 
       <section className="flex flex-col gap-2">
         <SectionHeading size="heading-sm">Your markers</SectionHeading>

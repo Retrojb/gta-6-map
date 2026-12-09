@@ -25,3 +25,8 @@ dist-ssr
 
 # Generated map tiles (npm run tiles)
 public/tiles
+
+# Cloudflare
+.wrangler
+.cloudflare
+.dev.vars*
