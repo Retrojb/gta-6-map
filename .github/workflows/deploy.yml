@@ -1,0 +1,84 @@
+# Checks every pull request; deploys main to gta6.retro-jb.com.
+# Deploys run on every push to main, or by hand from the Actions tab ("Run workflow").
+# Setup (secrets, token permissions): proj-docs/process/github-deploy.md
+name: CI and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CF_SEND_TELEMETRY: "false"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      # public/tiles is gitignored and takes ~25 s to build from the GTADB API, so keep it between runs.
+      - name: Restore map tiles
+        id: tiles
+        uses: actions/cache@v6
+        with:
+          path: public/tiles
+          key: tiles-${{ hashFiles('scripts/build-tiles.mjs') }}
+      - name: Build map tiles
+        if: steps.tiles.outputs.cache-hit != 'true'
+        run: npm run tiles
+
+      - run: npm run build
+      # Validates the Build Output without credentials, so it also works for pull requests from forks.
+      - run: npx cf deploy --prebuilt --dry-run
+
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-output
+          path: .cloudflare/output
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    # Secrets live on this environment, so only this job can read them.
+    environment:
+      name: production
+      url: https://gta6.retro-jb.com
+    # One deploy at a time; a newer push waits instead of cancelling a deploy halfway.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-output
+          path: .cloudflare/output
+      # Deploys exactly what the build job checked.
+      - run: npx cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null https://gta6.retro-jb.com/

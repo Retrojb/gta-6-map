@@ -36,8 +36,10 @@ Your own progress still lives in `localStorage` and is the source of truth; the 
 npm run dev       # app and Worker together (Cloudflare Vite plugin, local Durable Objects)
 npm test          # Worker tests in workerd (@cloudflare/vitest-plugin)
 npx cf auth login # once
-npm run deploy    # build, then cf deploy to <name>.<subdomain>.workers.dev
+npm run deploy    # build, then cf deploy to https://gta6.retro-jb.com (and <name>.<subdomain>.workers.dev)
 ```
+
+Production deploys normally run from GitHub Actions (`.github/workflows/deploy.yml`): pull requests get lint, tests, a build and a dry-run deploy; pushes to `main` and manual **Run workflow** runs deploy. Setup and token permissions are in `proj-docs/process/github-deploy.md`. The `gta6.retro-jb.com` Custom Domain is declared in `cloudflare.config.ts`; `cf deploy` creates its DNS record and certificate.
 
 The rate-limit `namespace` ids (`6001`, `6002`) must be unique in your Cloudflare account; change them in `cloudflare.config.ts` if they clash. The build output goes to `.cloudflare/output` (gitignored) and includes `public/tiles`, so run `npm run tiles` before deploying.
 

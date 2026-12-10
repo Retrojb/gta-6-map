@@ -7,6 +7,9 @@ export default defineConfig({
     entrypoint,
     compatibilityDate: "2026-12-07",
     observability: { enabled: true },
+    // Workers Custom Domain: cf deploy creates the DNS record and certificate in the retro-jb.com zone.
+    // Nothing else (dashboard, Terraform) should manage a gta6 record. See proj-docs/decisions/0001.
+    domains: ["gta6.retro-jb.com"],
     assets: {
       notFoundHandling: "single-page-application",
       // Only API calls reach the Worker; everything else is a static asset.
